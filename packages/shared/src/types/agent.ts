@@ -127,3 +127,21 @@ export interface AdapterEnvironmentTestResult {
   checks: AdapterEnvironmentCheck[];
   testedAt: string;
 }
+
+// ── Agent memory (read-only browse) ──────────────────────────────────
+
+export interface AgentMemoryFileSummary {
+  path: string;
+  size: number;
+  language: string;
+}
+
+export interface AgentMemoryFileDetail extends AgentMemoryFileSummary {
+  content: string;
+}
+
+export interface AgentMemoryTree {
+  agentId: string;
+  agentHome: string;
+  files: AgentMemoryFileSummary[];
+}

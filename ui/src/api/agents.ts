@@ -12,6 +12,8 @@ import type {
   HeartbeatRun,
   Approval,
   AgentConfigRevision,
+  AgentMemoryTree,
+  AgentMemoryFileDetail,
 } from "@paperclipai/shared";
 import { isUuidLike, normalizeAgentUrlKey } from "@paperclipai/shared";
 import { ApiError, api } from "./client";
@@ -194,6 +196,12 @@ export const agentsApi = {
   ) => api.post<AgentWakeupResponse>(agentPath(id, companyId, "/wakeup"), data),
   loginWithClaude: (id: string, companyId?: string) =>
     api.post<ClaudeLoginResult>(agentPath(id, companyId, "/claude-login"), {}),
+  memoryTree: (id: string, companyId?: string) =>
+    api.get<AgentMemoryTree>(agentPath(id, companyId, "/memory")),
+  memoryFile: (id: string, relativePath: string, companyId?: string) =>
+    api.get<AgentMemoryFileDetail>(
+      agentPath(id, companyId, `/memory/file?path=${encodeURIComponent(relativePath)}`),
+    ),
   availableSkills: () =>
     api.get<{ skills: AvailableSkill[] }>("/skills/available"),
 };

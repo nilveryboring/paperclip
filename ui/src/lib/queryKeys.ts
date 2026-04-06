@@ -27,6 +27,9 @@ export const queryKeys = {
       ["agents", companyId, "adapter-models", adapterType] as const,
     detectModel: (companyId: string, adapterType: string) =>
       ["agents", companyId, "detect-model", adapterType] as const,
+    memoryTree: (id: string) => ["agents", "memory", id] as const,
+    memoryFile: (id: string, relativePath: string) =>
+      ["agents", "memory", id, "file", relativePath] as const,
   },
   issues: {
     list: (companyId: string) => ["issues", companyId] as const,
