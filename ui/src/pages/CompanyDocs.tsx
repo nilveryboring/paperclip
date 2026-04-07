@@ -13,6 +13,7 @@ import { MarkdownBody } from "@/components/MarkdownBody";
 import { MarkdownEditor } from "@/components/MarkdownEditor";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
@@ -43,6 +44,7 @@ import {
   Folder,
   FolderOpen,
   History,
+  Menu,
   Plus,
   Eye,
   Pencil,
@@ -145,6 +147,7 @@ export function CompanyDocs() {
   const [draft, setDraft] = useState<DraftState | null>(null);
   const [selectedRevisionId, setSelectedRevisionId] = useState<string | null>(null);
   const [documentMode, setDocumentMode] = useState<"view" | "edit">("view");
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const indexQuery = useQuery({
@@ -366,73 +369,81 @@ export function CompanyDocs() {
     : draft;
   const effectiveDocumentMode = selectedRevision ? "view" : documentMode;
 
+  const sidebarContent = (
+    <>
+      <div className="flex items-center justify-between border-b border-border px-4 py-3">
+        <div>
+          <h1 className="text-sm font-semibold">Docs</h1>
+          <p className="text-xs text-muted-foreground">Company-readable knowledge</p>
+        </div>
+        <Button size="sm" variant="outline" onClick={() => {
+          setSaveError(null);
+          setFolderDialogOpen(true);
+        }}>
+          <Plus className="mr-1.5 h-3.5 w-3.5" />
+          Folder
+        </Button>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+        {folders.length === 0 ? (
+          <EmptyState icon={BookOpen} message="No folders yet." />
+        ) : (
+          <div className="space-y-3">
+            {folders.map((folder) => {
+              const folderActive = folder.slug === selectedFolder?.slug;
+              return (
+                <div key={folder.id} className="space-y-1">
+                  <Link
+                    to={docsRoute(folder.slug)}
+                    onClick={() => setMobileSidebarOpen(false)}
+                    className={cn(
+                      "flex items-center justify-between rounded-md border px-3 py-2 transition-colors",
+                      folderActive ? "border-primary/40 bg-primary/5" : "border-transparent hover:border-border hover:bg-accent/40",
+                    )}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        {folderActive ? <FolderOpen className="h-4 w-4 shrink-0" /> : <Folder className="h-4 w-4 shrink-0" />}
+                        <span className="truncate text-sm font-medium">{folder.name}</span>
+                      </div>
+                      <p className="mt-1 truncate text-xs text-muted-foreground">
+                        {folder.documentCount} document{folder.documentCount === 1 ? "" : "s"} • {folder.writePolicy}
+                      </p>
+                    </div>
+                  </Link>
+
+                  <div className="ml-4 space-y-1">
+                    {folder.documents.map((document) => (
+                      <Link
+                        key={document.id}
+                        to={docsRoute(folder.slug, document.slug)}
+                        onClick={() => setMobileSidebarOpen(false)}
+                        className={cn(
+                          "flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors",
+                          selectedDocumentSummary?.id === document.id
+                            ? "bg-accent text-foreground"
+                            : "text-muted-foreground hover:bg-accent/40 hover:text-foreground",
+                        )}
+                      >
+                        <FileText className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{document.title}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </>
+  );
+
   return (
     <div className="flex h-[calc(100vh-8rem)] min-h-[38rem] overflow-hidden rounded-lg border border-border bg-card">
-      <aside className="flex w-80 shrink-0 flex-col border-r border-border bg-muted/15">
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <div>
-            <h1 className="text-sm font-semibold">Docs</h1>
-            <p className="text-xs text-muted-foreground">Company-readable knowledge</p>
-          </div>
-          <Button size="sm" variant="outline" onClick={() => {
-            setSaveError(null);
-            setFolderDialogOpen(true);
-          }}>
-            <Plus className="mr-1.5 h-3.5 w-3.5" />
-            Folder
-          </Button>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto p-3">
-          {folders.length === 0 ? (
-            <EmptyState icon={BookOpen} message="No folders yet." />
-          ) : (
-            <div className="space-y-3">
-              {folders.map((folder) => {
-                const folderActive = folder.slug === selectedFolder?.slug;
-                return (
-                  <div key={folder.id} className="space-y-1">
-                    <Link
-                      to={docsRoute(folder.slug)}
-                      className={cn(
-                        "flex items-center justify-between rounded-md border px-3 py-2 transition-colors",
-                        folderActive ? "border-primary/40 bg-primary/5" : "border-transparent hover:border-border hover:bg-accent/40",
-                      )}
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          {folderActive ? <FolderOpen className="h-4 w-4 shrink-0" /> : <Folder className="h-4 w-4 shrink-0" />}
-                          <span className="truncate text-sm font-medium">{folder.name}</span>
-                        </div>
-                        <p className="mt-1 truncate text-xs text-muted-foreground">
-                          {folder.documentCount} document{folder.documentCount === 1 ? "" : "s"} • {folder.writePolicy}
-                        </p>
-                      </div>
-                    </Link>
-
-                    <div className="ml-4 space-y-1">
-                      {folder.documents.map((document) => (
-                        <Link
-                          key={document.id}
-                          to={docsRoute(folder.slug, document.slug)}
-                          className={cn(
-                            "flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors",
-                            selectedDocumentSummary?.id === document.id
-                              ? "bg-accent text-foreground"
-                              : "text-muted-foreground hover:bg-accent/40 hover:text-foreground",
-                          )}
-                        >
-                          <FileText className="h-3.5 w-3.5 shrink-0" />
-                          <span className="truncate">{document.title}</span>
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+      <aside className="hidden w-80 shrink-0 border-r border-border bg-muted/15 md:flex md:flex-col">
+        {sidebarContent}
       </aside>
 
       <section className="min-w-0 flex-1 overflow-y-auto">
@@ -482,18 +493,39 @@ export function CompanyDocs() {
             <PageSkeleton variant="detail" />
           </div>
         ) : (
-          <div className="mx-auto max-w-5xl px-6 py-6">
+          <div className="mx-auto max-w-5xl px-4 py-4 md:px-6 md:py-6">
+            <div className="mb-4 flex items-center justify-between gap-2 md:hidden">
+              <Sheet open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
+                <SheetTrigger asChild>
+                  <Button variant="outline" size="sm">
+                    <Menu className="mr-1.5 h-4 w-4" />
+                    Docs
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-[85vw] max-w-sm p-0">
+                  <SheetHeader className="border-b border-border px-4 py-3">
+                    <SheetTitle className="text-sm">Docs</SheetTitle>
+                  </SheetHeader>
+                  <div className="flex h-full min-h-0 flex-col bg-muted/15">
+                    {sidebarContent}
+                  </div>
+                </SheetContent>
+              </Sheet>
+            </div>
+
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">{selectedFolder.name}</p>
-                <h2 className="mt-1 text-2xl font-semibold">{selectedDocument.title}</h2>
-                <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground">
-                  <span className="rounded-full border border-border px-2 py-1">owner {selectedDocument.ownerRole}</span>
-                  <span className="rounded-full border border-border px-2 py-1">write {selectedDocument.writePolicy}</span>
-                  <span className="rounded-full border border-border px-2 py-1">last edited {relativeTime(selectedDocument.updatedAt)}</span>
-                  <span className="rounded-full border border-border px-2 py-1">{actorLabel(selectedDocument)}</span>
+              {effectiveDocumentMode === "edit" ? (
+                <div className="min-w-0">
+                  <p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">{selectedFolder.name}</p>
+                  <h2 className="mt-1 text-2xl font-semibold">{selectedDocument.title}</h2>
+                  <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground">
+                    <span className="rounded-full border border-border px-2 py-1">owner {selectedDocument.ownerRole}</span>
+                    <span className="rounded-full border border-border px-2 py-1">write {selectedDocument.writePolicy}</span>
+                    <span className="rounded-full border border-border px-2 py-1">last edited {relativeTime(selectedDocument.updatedAt)}</span>
+                    <span className="rounded-full border border-border px-2 py-1">{actorLabel(selectedDocument)}</span>
+                  </div>
                 </div>
-              </div>
+              ) : <div />}
               <div className="flex flex-wrap items-center justify-end gap-2">
                 <Tabs value={effectiveDocumentMode} onValueChange={(value) => setDocumentMode(value as "view" | "edit") }>
                   <TabsList>
@@ -535,9 +567,9 @@ export function CompanyDocs() {
               </div>
             </div>
 
-            <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
+            <div className={cn("mt-6 grid gap-6", effectiveDocumentMode === "edit" ? "xl:grid-cols-[minmax(0,1fr)_18rem]" : "grid-cols-1")}>
               <div className="space-y-4">
-                {selectedRevision ? (
+                {selectedRevision && effectiveDocumentMode === "edit" ? (
                   <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
@@ -639,46 +671,48 @@ export function CompanyDocs() {
                 )}
               </div>
 
-              <aside className="space-y-3">
-                <div className="rounded-lg border border-border bg-background p-4">
-                  <div className="flex items-center gap-2">
-                    <History className="h-4 w-4" />
-                    <h3 className="text-sm font-semibold">Revision history</h3>
+              {effectiveDocumentMode === "edit" ? (
+                <aside className="space-y-3">
+                  <div className="rounded-lg border border-border bg-background p-4">
+                    <div className="flex items-center gap-2">
+                      <History className="h-4 w-4" />
+                      <h3 className="text-sm font-semibold">Revision history</h3>
+                    </div>
+                    <div className="mt-3 space-y-2">
+                      {(revisionsQuery.data ?? []).map((revision) => {
+                        const active = revision.id === selectedRevisionId || (!selectedRevisionId && revision.id === selectedDocument.latestRevisionId);
+                        return (
+                          <button
+                            key={revision.id}
+                            type="button"
+                            className={cn(
+                              "w-full rounded-md border px-3 py-2 text-left transition-colors",
+                              active ? "border-primary/40 bg-primary/5" : "border-border hover:bg-accent/40",
+                            )}
+                            onClick={() => setSelectedRevisionId(revision.id === selectedDocument.latestRevisionId ? null : revision.id)}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-sm font-medium">rev {revision.revisionNumber}</span>
+                              <span className="text-xs text-muted-foreground">{relativeTime(revision.createdAt)}</span>
+                            </div>
+                            <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                              {revisionActorLabel(revision)}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <div className="mt-3 space-y-2">
-                    {(revisionsQuery.data ?? []).map((revision) => {
-                      const active = revision.id === selectedRevisionId || (!selectedRevisionId && revision.id === selectedDocument.latestRevisionId);
-                      return (
-                        <button
-                          key={revision.id}
-                          type="button"
-                          className={cn(
-                            "w-full rounded-md border px-3 py-2 text-left transition-colors",
-                            active ? "border-primary/40 bg-primary/5" : "border-border hover:bg-accent/40",
-                          )}
-                          onClick={() => setSelectedRevisionId(revision.id === selectedDocument.latestRevisionId ? null : revision.id)}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-sm font-medium">rev {revision.revisionNumber}</span>
-                            <span className="text-xs text-muted-foreground">{relativeTime(revision.createdAt)}</span>
-                          </div>
-                          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                            {revisionActorLabel(revision)}
-                          </p>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
 
-                <div className="rounded-lg border border-border bg-background p-4 text-sm">
-                  <div className="flex items-center gap-2">
-                    <Clock3 className="h-4 w-4" />
-                    <span className="font-medium">Last saved</span>
+                  <div className="rounded-lg border border-border bg-background p-4 text-sm">
+                    <div className="flex items-center gap-2">
+                      <Clock3 className="h-4 w-4" />
+                      <span className="font-medium">Last saved</span>
+                    </div>
+                    <p className="mt-2 text-muted-foreground">{formatDateTime(selectedDocument.updatedAt)}</p>
                   </div>
-                  <p className="mt-2 text-muted-foreground">{formatDateTime(selectedDocument.updatedAt)}</p>
-                </div>
-              </aside>
+                </aside>
+              ) : null}
             </div>
           </div>
         )}
